@@ -24,9 +24,11 @@ namespace MosaicScreensaver
 
         private Label lblMusicTitle;
         private CheckedListBox lstMusicGenres;
+        private CheckBox chkSelectAllMusic;
 
         private Label lblMovieTitle;
         private CheckedListBox lstMovieGenres;
+        private CheckBox chkSelectAllMovies;
 
         private Label lblSpeed;
         private TrackBar trackBarSpeed;
@@ -98,11 +100,21 @@ namespace MosaicScreensaver
 
             // Music Genres List
             lblMusicTitle = new Label { Text = "Music Genres", Font = new Font("Segoe UI", 10, FontStyle.Bold), Location = new Point(15, 230), AutoSize = true };
+            chkSelectAllMusic = new CheckBox { Text = "Select All", Font = new Font("Segoe UI", 9), Location = new Point(220, 232), AutoSize = true };
+            chkSelectAllMusic.Click += (s, e) => {
+                for (int i = 0; i < lstMusicGenres.Items.Count; i++)
+                    lstMusicGenres.SetItemChecked(i, chkSelectAllMusic.Checked);
+            };
             lstMusicGenres = new CheckedListBox { Location = new Point(15, 255), Size = new Size(280, 270), CheckOnClick = true, Font = new Font("Segoe UI", 9) };
             foreach (var genre in SettingsManager.AllGenres) lstMusicGenres.Items.Add(genre);
 
             // Movie Genres List
             lblMovieTitle = new Label { Text = "Movie Genres", Font = new Font("Segoe UI", 10, FontStyle.Bold), Location = new Point(310, 130), AutoSize = true };
+            chkSelectAllMovies = new CheckBox { Text = "Select All", Font = new Font("Segoe UI", 9), Location = new Point(515, 132), AutoSize = true };
+            chkSelectAllMovies.Click += (s, e) => {
+                for (int i = 0; i < lstMovieGenres.Items.Count; i++)
+                    lstMovieGenres.SetItemChecked(i, chkSelectAllMovies.Checked);
+            };
             lstMovieGenres = new CheckedListBox { Location = new Point(310, 155), Size = new Size(280, 370), CheckOnClick = true, Font = new Font("Segoe UI", 9) };
             foreach (var genre in SettingsManager.AllMovieGenres) lstMovieGenres.Items.Add(genre);
 
@@ -121,8 +133,10 @@ namespace MosaicScreensaver
             this.Controls.Add(grpAnimation);
             this.Controls.Add(grpBooks);
             this.Controls.Add(lblMusicTitle);
+            this.Controls.Add(chkSelectAllMusic);
             this.Controls.Add(lstMusicGenres);
             this.Controls.Add(lblMovieTitle);
+            this.Controls.Add(chkSelectAllMovies);
             this.Controls.Add(lstMovieGenres);
             this.Controls.Add(lblSpeed);
             this.Controls.Add(trackBarSpeed);
@@ -141,9 +155,11 @@ namespace MosaicScreensaver
             bool needsBooks = rdoBooksOnly.Checked || rdoAllMixed.Checked;
 
             lstMusicGenres.Enabled = needsMusic;
+            chkSelectAllMusic.Enabled = needsMusic;
             lblMusicTitle.ForeColor = needsMusic ? Color.Black : Color.Gray;
 
             lstMovieGenres.Enabled = needsMovie;
+            chkSelectAllMovies.Enabled = needsMovie;
             lblMovieTitle.ForeColor = needsMovie ? Color.Black : Color.Gray;
 
             grpBooks.Enabled = needsBooks;
@@ -177,6 +193,9 @@ namespace MosaicScreensaver
                 if (savedMovieGenres.Contains(lstMovieGenres.Items[i].ToString()))
                     lstMovieGenres.SetItemChecked(i, true);
             }
+
+            chkSelectAllMusic.Checked = (lstMusicGenres.CheckedItems.Count == lstMusicGenres.Items.Count) && lstMusicGenres.Items.Count > 0;
+            chkSelectAllMovies.Checked = (lstMovieGenres.CheckedItems.Count == lstMovieGenres.Items.Count) && lstMovieGenres.Items.Count > 0;
 
             trackBarSpeed.Value = SettingsManager.LoadFlipSpeed();
         }
