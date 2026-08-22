@@ -5,9 +5,16 @@ const bookLanguage = typeof window.bookLanguage !== 'undefined' ? window.bookLan
 const musicGenres = window.selectedMusicGenres && window.selectedMusicGenres.length > 0 ? window.selectedMusicGenres : ['pop', 'rock', 'jazz'];
 const movieGenres = window.selectedMovieGenres && window.selectedMovieGenres.length > 0 ? window.selectedMovieGenres : ['action', 'comedy', 'drama'];
 
-let musicArtworks = [];
-let movieArtworks = [];
-let bookArtworks = [];
+let musicArtworks = [
+    'https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/4a/0c/3e/4a0c3e60-fef0-be2a-5a50-6a1005a76e73/196626943960.jpg/600x600bb.jpg',
+    'https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/a6/6e/bf/a66ebf79-5008-8948-b352-a790fc87446b/19UM1IM04638.rgb.jpg/600x600bb.jpg',
+    'https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/ec/f5/45/ecf545c0-24bd-90de-7639-3069e648c51d/075679804938.jpg/600x600bb.jpg',
+    'https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/e1/15/42/e1154273-8ecd-5702-e6e6-597f28001681/25UMGIM82363.rgb.jpg/600x600bb.jpg',
+    'https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/27/94/d4/2794d4fc-c3e2-2373-3e6c-dd82fd5aefe6/18UMGIM18200.rgb.jpg/600x600bb.jpg',
+    'https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/a6/63/54/a6635418-7d49-b237-d1c9-ba85fa57dbc6/075679886613.jpg/600x600bb.jpg'
+];
+let movieArtworks = ['https://static.tvmaze.com/uploads/images/original_untouched/425/1064746.jpg', 'https://static.tvmaze.com/uploads/images/original_untouched/425/1064747.jpg'];
+let bookArtworks = ['https://covers.openlibrary.org/b/id/8259441-L.jpg', 'https://covers.openlibrary.org/b/id/8259442-L.jpg'];
 const activeArtworks = new Set();
 let tiles = [];
 let cols = 0;
@@ -26,14 +33,14 @@ async function fetchArtworks() {
             
             // Check if we have what we need based on displayMode
             let cacheValid = true;
-            if ((displayMode === 0 || displayMode === 2 || displayMode === 4) && (!cachedMusic || cachedMusic.length === 0)) cacheValid = false;
-            if ((displayMode === 1 || displayMode === 2 || displayMode === 4) && (!cachedMovie || cachedMovie.length === 0)) cacheValid = false;
-            if ((displayMode === 3 || displayMode === 4) && (!cachedBook || cachedBook.length === 0)) cacheValid = false;
+            if ((displayMode === 0 || displayMode === 2 || displayMode === 4) && (!cachedMusic || cachedMusic.length <= 6)) cacheValid = false;
+            if ((displayMode === 1 || displayMode === 2 || displayMode === 4) && (!cachedMovie || cachedMovie.length <= 2)) cacheValid = false;
+            if ((displayMode === 3 || displayMode === 4) && (!cachedBook || cachedBook.length <= 2)) cacheValid = false;
             
             if (cacheValid) {
-                musicArtworks = cachedMusic || [];
-                movieArtworks = cachedMovie || [];
-                bookArtworks = cachedBook || [];
+                musicArtworks = cachedMusic;
+                movieArtworks = cachedMovie;
+                bookArtworks = cachedBook;
                 console.log("Loaded artworks from cache.");
                 return;
             }
@@ -46,9 +53,11 @@ async function fetchArtworks() {
     if (displayMode === 0 || displayMode === 2 || displayMode === 4) {
         const selectedMusic = [...musicGenres].sort(() => 0.5 - Math.random()).slice(0, 3);
         for (const g of selectedMusic) {
-            const url = `https://itunes.apple.com/search?term=${encodeURIComponent(g)}&entity=album&limit=200`;
+            const url = `https://itunes.apple.com/search?term=${encodeURIComponent(g)}&entity=album&limit=100`;
+            let success = false;
             try {
                 const res = await fetch(url);
+                if (!res.ok) throw new Error('Direct fetch failed');
                 const data = await res.json();
                 if (data.results) {
                     data.results.forEach(item => {
@@ -56,8 +65,28 @@ async function fetchArtworks() {
                             musicArtworks.push(item.artworkUrl100.replace('100x100bb', '600x600bb'));
                         }
                     });
+                    success = true;
                 }
-            } catch(e) { console.error(e); }
+            } catch(e) {
+                console.warn(`Direct fetch failed for ${g}, trying proxy...`);
+            }
+            
+            if (!success) {
+                try {
+                    const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`;
+                    const res = await fetch(proxyUrl);
+                    const data = await res.json();
+                    if (data.results) {
+                        data.results.forEach(item => {
+                            if (item.artworkUrl100) {
+                                musicArtworks.push(item.artworkUrl100.replace('100x100bb', '600x600bb'));
+                            }
+                        });
+                    }
+                } catch(proxyErr) {
+                    console.error(`Proxy fetch failed for ${g}`);
+                }
+            }
         }
         musicArtworks = musicArtworks.sort(() => Math.random() - 0.5);
     }
@@ -102,9 +131,18 @@ async function fetchArtworks() {
     }
 
     // Fallbacks
-    if (musicArtworks.length === 0) musicArtworks = ['https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/4a/0c/3e/4a0c3e60-fef0-be2a-5a50-6a1005a76e73/196626943960.jpg/600x600bb.jpg'];
-    if (movieArtworks.length === 0) movieArtworks = ['https://static.tvmaze.com/uploads/images/original_untouched/425/1064746.jpg'];
-    if (bookArtworks.length === 0) bookArtworks = ['https://covers.openlibrary.org/b/id/8259441-L.jpg'];
+    if (musicArtworks.length === 0) {
+        musicArtworks = [
+            'https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/4a/0c/3e/4a0c3e60-fef0-be2a-5a50-6a1005a76e73/196626943960.jpg/600x600bb.jpg',
+            'https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/a6/6e/bf/a66ebf79-5008-8948-b352-a790fc87446b/19UM1IM04638.rgb.jpg/600x600bb.jpg',
+            'https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/ec/f5/45/ecf545c0-24bd-90de-7639-3069e648c51d/075679804938.jpg/600x600bb.jpg',
+            'https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/e1/15/42/e1154273-8ecd-5702-e6e6-597f28001681/25UMGIM82363.rgb.jpg/600x600bb.jpg',
+            'https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/27/94/d4/2794d4fc-c3e2-2373-3e6c-dd82fd5aefe6/18UMGIM18200.rgb.jpg/600x600bb.jpg',
+            'https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/a6/63/54/a6635418-7d49-b237-d1c9-ba85fa57dbc6/075679886613.jpg/600x600bb.jpg'
+        ];
+    }
+    if (movieArtworks.length === 0) movieArtworks = ['https://static.tvmaze.com/uploads/images/original_untouched/425/1064746.jpg', 'https://static.tvmaze.com/uploads/images/original_untouched/425/1064747.jpg'];
+    if (bookArtworks.length === 0) bookArtworks = ['https://covers.openlibrary.org/b/id/8259441-L.jpg', 'https://covers.openlibrary.org/b/id/8259442-L.jpg'];
 
     // Save to cache
     try {
@@ -405,8 +443,9 @@ window.addEventListener('resize', () => {
     }, 500);
 });
 
-async function init() {
-    await fetchArtworks();
+function init() {
+    // Start fetching in background, do not await so we render fallbacks instantly
+    fetchArtworks();
     if (animationType === 1) {
         initFlowGrid();
     } else {
@@ -416,3 +455,9 @@ async function init() {
 }
 
 init();
+
+// Fix focus issue: allow exiting screensaver via key or click inside WebView2
+window.addEventListener('keydown', () => { if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage('exit'); });
+window.addEventListener('mousedown', () => { if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage('exit'); });
+window.addEventListener('mousemove', () => { if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage('mousemove'); });
+

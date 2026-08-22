@@ -110,6 +110,25 @@ namespace MosaicScreensaver
                 {
                     webView.Source = new Uri(htmlPath);
                 }
+
+                // Listen for exit messages from WebView2 to fix the focus mode bug
+                webView.WebMessageReceived += (sender, args) =>
+                {
+                    if (previewMode) return;
+                    string msg = args.TryGetWebMessageAsString();
+                    if (msg == "exit")
+                    {
+                        Application.Exit();
+                    }
+                    else if (msg == "mousemove")
+                    {
+                        if (Math.Abs(mouseLocation.X - Cursor.Position.X) > 5 ||
+                            Math.Abs(mouseLocation.Y - Cursor.Position.Y) > 5)
+                        {
+                            Application.Exit();
+                        }
+                    }
+                };
             }
             catch (Exception ex)
             {
