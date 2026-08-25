@@ -77,7 +77,8 @@ namespace MosaicScreensaver
             try
             {
                 string userDataFolder = Path.Combine(Path.GetTempPath(), "MosaicScreensaver_WebView2_" + System.Diagnostics.Process.GetCurrentProcess().Id);
-                var env = await CoreWebView2Environment.CreateAsync(null, userDataFolder);
+                var options = new CoreWebView2EnvironmentOptions("--disable-web-security --allow-file-access-from-files");
+                var env = await CoreWebView2Environment.CreateAsync(null, userDataFolder, options);
                 await webView.EnsureCoreWebView2Async(env);
                 
                 // Inject display mode from Registry
@@ -105,10 +106,23 @@ namespace MosaicScreensaver
                 await webView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync($"window.bookLanguage = {bookLang};");
                 
                 string appDir = AppDomain.CurrentDomain.BaseDirectory;
-                string htmlPath = Path.Combine(appDir, "web", "index.html");
-                if (File.Exists(htmlPath))
+                string webDir = Path.Combine(appDir, "web");
+                if (Directory.Exists(webDir))
                 {
-                    webView.Source = new Uri(htmlPath);
+                    webView.CoreWebView2.SetVirtualHostNameToFolderMapping(
+                        "app.local",
+                        webDir,
+                        CoreWebView2HostResourceAccessKind.Allow
+                    );
+                    webView.Source = new Uri("https://app.local/index.html");
+                }
+                else
+                {
+                    string htmlPath = Path.Combine(appDir, "web", "index.html");
+                    if (File.Exists(htmlPath))
+                    {
+                        webView.Source = new Uri(htmlPath);
+                    }
                 }
 
                 // Listen for exit messages from WebView2 to fix the focus mode bug
