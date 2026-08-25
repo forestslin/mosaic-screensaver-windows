@@ -26,13 +26,12 @@ jobs:
         cd MosaicScreensaver
         dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:IncludeAllContentForSelfExtract=true
         Rename-Item -Path "bin\Release\net6.0-windows\win-x64\publish\MosaicScreensaver.exe" -NewName "MosaicScreensaver_${{ github.ref_name }}.scr"
-        Compress-Archive -Path "bin\Release\net6.0-windows\win-x64\publish\MosaicScreensaver_${{ github.ref_name }}.scr", "bin\Release\net6.0-windows\win-x64\publish\web" -DestinationPath "MosaicScreensaver_${{ github.ref_name }}.zip"
 
     - name: Create Release
       uses: softprops/action-gh-release@v1
       with:
         files: |
-          MosaicScreensaver/MosaicScreensaver_${{ github.ref_name }}.zip
+          MosaicScreensaver/bin/Release/net6.0-windows/win-x64/publish/MosaicScreensaver_${{ github.ref_name }}.scr
         name: Release ${{ github.ref_name }}
         draft: false
         prerelease: false
