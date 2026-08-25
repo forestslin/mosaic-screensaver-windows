@@ -52,6 +52,7 @@ async function fetchArtworks() {
     // Fetch Music
     if (displayMode === 0 || displayMode === 2 || displayMode === 4) {
         const selectedMusic = [...musicGenres].sort(() => 0.5 - Math.random()).slice(0, 3);
+        const seenAlbums = new Set();
         for (const g of selectedMusic) {
             const url = `https://itunes.apple.com/search?term=${encodeURIComponent(g)}&entity=album&limit=100`;
             let success = false;
@@ -61,7 +62,9 @@ async function fetchArtworks() {
                 const data = await res.json();
                 if (data.results) {
                     data.results.forEach(item => {
-                        if (item.artworkUrl100) {
+                        const albumName = item.collectionName ? item.collectionName.toLowerCase() : '';
+                        if (item.artworkUrl100 && (!albumName || !seenAlbums.has(albumName))) {
+                            if (albumName) seenAlbums.add(albumName);
                             musicArtworks.push(item.artworkUrl100.replace('100x100bb', '600x600bb'));
                         }
                     });
@@ -78,7 +81,9 @@ async function fetchArtworks() {
                     const data = await res.json();
                     if (data.results) {
                         data.results.forEach(item => {
-                            if (item.artworkUrl100) {
+                            const albumName = item.collectionName ? item.collectionName.toLowerCase() : '';
+                            if (item.artworkUrl100 && (!albumName || !seenAlbums.has(albumName))) {
+                                if (albumName) seenAlbums.add(albumName);
                                 musicArtworks.push(item.artworkUrl100.replace('100x100bb', '600x600bb'));
                             }
                         });
@@ -130,7 +135,11 @@ async function fetchArtworks() {
         await fetchBookArtworks();
     }
 
-    // Fallbacks
+    // Deduplicate and fallback
+    musicArtworks = [...new Set(musicArtworks)];
+    movieArtworks = [...new Set(movieArtworks)];
+    bookArtworks = [...new Set(bookArtworks)];
+
     if (musicArtworks.length === 0) {
         musicArtworks = [
             'https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/4a/0c/3e/4a0c3e60-fef0-be2a-5a50-6a1005a76e73/196626943960.jpg/600x600bb.jpg',
