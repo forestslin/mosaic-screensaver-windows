@@ -20,6 +20,18 @@ let tiles = [];
 let cols = 0;
 let rows = 0;
 
+async function fetchWithTimeout(resource, options = {}) {
+    const { timeout = 5000 } = options;
+    const controller = new AbortController();
+    const id = setTimeout(() => controller.abort(), timeout);
+    const response = await fetch(resource, {
+        ...options,
+        signal: controller.signal  
+    });
+    clearTimeout(id);
+    return response;
+}
+
 async function fetchArtworks() {
     const now = Date.now();
     const cacheTime = localStorage.getItem('artworksCacheTimeV4');
@@ -57,7 +69,7 @@ async function fetchArtworks() {
             const url = `https://itunes.apple.com/search?term=${encodeURIComponent(g)}&entity=album&limit=100`;
             let success = false;
             try {
-                const res = await fetch(url);
+                const res = await fetchWithTimeout(url, { timeout: 3500 });
                 if (!res.ok) throw new Error('Direct fetch failed');
                 const data = await res.json();
                 if (data.results) {
@@ -77,7 +89,7 @@ async function fetchArtworks() {
             if (!success) {
                 try {
                     const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`;
-                    const res = await fetch(proxyUrl);
+                    const res = await fetchWithTimeout(proxyUrl, { timeout: 4500 });
                     const data = await res.json();
                     if (data.results) {
                         data.results.forEach(item => {
@@ -105,7 +117,7 @@ async function fetchArtworks() {
         }
         
         const moviePromises = pages.map(page => 
-            fetch(`https://api.tvmaze.com/shows?page=${page}`)
+            fetchWithTimeout(`https://api.tvmaze.com/shows?page=${page}`, { timeout: 4500 })
                 .then(res => res.json())
                 .catch(() => [])
         );
@@ -180,7 +192,7 @@ async function fetchBookArtworks() {
             }
             
             const bookPromises = pages.map(page => 
-                fetch(`https://openlibrary.org/search.json?q=subject:fiction&limit=100&page=${page}`)
+                fetchWithTimeout(`https://openlibrary.org/search.json?q=subject:fiction&limit=100&page=${page}`, { timeout: 4500 })
                     .then(res => res.json())
                     .catch(() => ({}))
             );
@@ -224,7 +236,7 @@ function getRandomArtwork(type, previousUrl) {
     
     let attempts = 0;
     let candidate = '';
-    while (attempts < 50) {
+    while (attempts < 200) {
         candidate = pool[Math.floor(Math.random() * pool.length)];
         if (!activeArtworks.has(candidate)) {
             break;
@@ -452,9 +464,12 @@ window.addEventListener('resize', () => {
     }, 500);
 });
 
-function init() {
-    // Start fetching in background, do not await so we render fallbacks instantly
-    fetchArtworks();
+async function init() {
+    const container = document.getElementById('mosaic-container');
+    container.innerHTML = '<div style="color: #666; display: flex; align-items: center; justify-content: center; height: 100vh; font-family: sans-serif; font-size: 1.5rem; letter-spacing: 2px;">LOADING...</div>';
+
+    await fetchArtworks();
+    
     if (animationType === 1) {
         initFlowGrid();
     } else {
